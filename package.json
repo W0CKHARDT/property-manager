@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "render-build": "npm install && cd packages/core && npm install && npx prisma generate && cd ../.."
     "dev": "turbo run dev --no-daemon",
     "build": "turbo run build --no-daemon",
     "test": "turbo run test --no-daemon"

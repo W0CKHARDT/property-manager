@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: property-manager-api
+    runtime: node
+    buildCommand: npm run render-build
+    startCommand: cd services/api-gateway && npm start
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: property-manager-db
+          property: connectionString
+      - key: ACCESS_TOKEN_SECRET
+        generateValue: true
+    rootDir: services/api-gateway
+
+  - type: cron
+    name: property-manager-worker
+    runtime: node
+    buildCommand: cd services/sync-worker && npm install
+    startCommand: cd services/sync-worker && npm start
+    schedule: "0 * * * *"
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: property-manager-db
+          property: connectionString
+    rootDir: services/sync-worker
+
+  - type: static
+    name: property-manager-web
+    buildCommand: cd apps/web && npm install && npm run build
+    publishPath: apps/web/.next
+    envVars:
+      - key: NEXT_PUBLIC_API_URL
+        value: https://property-manager-api.onrender.com/api
+    rootDir: apps/web
