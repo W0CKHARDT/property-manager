@@ -6,9 +6,8 @@
     "strict": false,
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true,
-    "jsx": "react-jsx"
+    "forceConsistentCasingInFileNames": true
   },
   "include": ["src/**/*", "../../packages/sync-engine/src/**/*"],
-  "exclude": ["node_modules", "dist", "../../apps/**/*"]
+  "exclude": ["node_modules", "dist", "../../apps/**/*", "**/*.tsx"]
 }

@@ -3,13 +3,14 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import { authRouter } from './routes/auth';
 import { propertiesRouter } from './routes/properties';
-import { availabilityRouter } from './routes/availability';
-import { bookingsRouter } from './routes/bookings';
+//import { availabilityRouter } from './routes/availability';
+//import { bookingsRouter } from './routes/bookings';
 import { platformAuthRouter } from './routes/platformauth';
 import { maintenanceRouter } from './routes/maintenance';
 import { guestsRouter } from './routes/guests';
 import { exportCalendarRouter } from './routes/exportCalendar';
-
+import jwt from 'jsonwebtoken';
+import { importBookingProperties } from './services/bookingImportService';
 dotenv.config();
 
 const app = express();
@@ -25,8 +26,8 @@ app.get('/health', (req, res) => {
 
 app.use('/api/auth', authRouter);
 app.use('/api/properties', propertiesRouter);
-app.use('/api/availability', availabilityRouter);
-app.use('/api/bookings', bookingsRouter);
+//app.use('/api/availability', availabilityRouter);
+//app.use('/api/bookings', bookingsRouter);
 app.use('/api/platforms', platformAuthRouter);
 app.use('/api/maintenance', maintenanceRouter);
 app.use('/api/guests', guestsRouter);
