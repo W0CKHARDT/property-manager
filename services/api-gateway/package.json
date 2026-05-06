@@ -8,7 +8,9 @@
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",
-    "@property-manager/core": "workspace:*",
+    "@property-manager/core": "file:../../packages/core",
+    "@property-manager/sync-engine": "file:../../packages/sync-engine",
+    "axios": "^1.7.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "dotenv": "^16.0.0",

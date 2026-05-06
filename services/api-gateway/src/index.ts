@@ -1,22 +1,19 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import jwt from 'jsonwebtoken';
 import { authRouter } from './routes/auth';
 import { propertiesRouter } from './routes/properties';
 import { availabilityRouter } from './routes/availability';
 import { bookingsRouter } from './routes/bookings';
-import { platformAuthRouter } from './routes/platformAuth';
+import { platformAuthRouter } from './routes/platformauth';
 import { maintenanceRouter } from './routes/maintenance';
 import { guestsRouter } from './routes/guests';
 import { exportCalendarRouter } from './routes/exportCalendar';
-import { importBookingProperties } from './services/bookingImportService';
-
-
 
 dotenv.config();
 
 const app = express();
+// ... resto del codice
 const PORT = process.env.PORT || 4000;
 
 app.use(cors({ origin: 'http://localhost:3000', credentials: true }));
