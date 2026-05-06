@@ -1,0 +1,4 @@
+root: C:\Users\hp\property-manager\services\api-gateway 
+path: C:\Program Files\nodejs 
+arch: 64 
+proxy: none

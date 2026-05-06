@@ -1,0 +1,432 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model accounts {
+  id                 String            @id
+  email              String            @unique
+  companyName        String
+  subscriptionTier   String            @default("BASIC")
+  subscriptionStatus String            @default("ACTIVE")
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  settings           Json?             @default("{}")
+  activity_logs      activity_logs[]
+  platform_auths     platform_auths[]
+  properties         properties[]
+  users              users[]
+  webhook_secrets    webhook_secrets[]
+  owners             owners[]
+}
+
+model activity_logs {
+  id         String   @id
+  userId     String
+  accountId  String
+  action     String
+  entityType String?
+  entityId   String?
+  details    Json?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  accounts   accounts @relation(fields: [accountId], references: [id])
+  users      users    @relation(fields: [userId], references: [id])
+}
+
+model amenities {
+  id          String     @id
+  propertyId  String
+  name        String
+  category    String?
+  isAvailable Boolean    @default(true)
+  properties  properties @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@unique([propertyId, name])
+}
+
+model availability_blocks {
+  id         String             @id @default(cuid())
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+  propertyId String
+  startDate  DateTime
+  endDate    DateTime
+  status     AvailabilityStatus
+  source     AvailabilitySource
+  sourceId   String?
+  notes      String?
+  property   properties         @relation(fields: [propertyId], references: [id])
+
+  @@map("availability_blocks")
+  @@unique([propertyId, startDate])
+
+}
+
+model booking_messages {
+  id                String           @id
+  bookingId         String
+  content           String
+  sentBy            String
+  platform          BookingPlatform?
+  platformMessageId String?
+  createdAt         DateTime         @default(now())
+  bookings          bookings         @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+}
+
+model bookings {
+  id                String          @id @default(cuid())
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  propertyId        String
+  platformAuthId    String?
+  platformBookingId String?
+  platform          BookingPlatform?
+  guestName         String
+  guestEmail        String?
+  guestPhone        String?
+  adults            Int
+  children          Int             @default(0)
+  infants           Int             @default(0)
+  checkInDate       DateTime
+  checkOutDate      DateTime
+  totalNights       Int
+  totalAmount       Float
+  currency          String          @default("EUR")
+  status            BookingStatus   @default(CONFIRMED)
+  paymentStatus     PaymentStatus   @default(PENDING)
+  specialRequests   String?
+  cancellationPolicy String?
+  sourceData        Json?
+
+  property          properties      @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  platformAuth      platform_auths? @relation(fields: [platformAuthId], references: [id])
+
+  messages          booking_messages[]
+  invoices          invoices[]
+
+  @@map("bookings")
+}
+
+model house_rules {
+  id         String     @id
+  propertyId String
+  rule       String
+  isStrict   Boolean    @default(false)
+  properties properties @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+}
+
+model invoice_items {
+  id          String   @id
+  invoiceId   String
+  description String
+  quantity    Int      @default(1)
+  unitPrice   Float
+  totalPrice  Float
+  type        String
+  invoices    invoices @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+}
+
+model invoices {
+  id            String          @id
+  bookingId     String
+  invoiceNumber String          @unique
+  amount        Float
+  currency      String
+  status        String          @default("DRAFT")
+  pdfUrl        String?
+  dueDate       DateTime?
+  paidAt        DateTime?
+  createdAt     DateTime        @default(now())
+  invoice_items invoice_items[]
+  bookings      bookings        @relation(fields: [bookingId], references: [id])
+}
+
+model platform_auths {
+  id                      String                    @id
+  accountId               String
+  platform                BookingPlatform
+  platformAccountId       String?
+  accessToken             String
+  refreshToken            String?
+  tokenExpiresAt          DateTime?
+  apiKey                  String?
+  apiSecret               String?
+  webhookUrl              String?
+  webhookSecret           String?
+  isActive                Boolean                   @default(true)
+  lastSyncAt              DateTime?
+  settings                Json?                     @default("{}")
+  bookings                bookings[]
+  accounts                accounts                  @relation(fields: [accountId], references: [id])
+  property_platform_links property_platform_links[]
+
+  @@unique([accountId, platform])
+}
+
+model owners {
+  id          String    @id @default(cuid())
+  accountId   String
+  firstName   String
+  lastName    String
+  email       String?
+  phone       String?
+  mobile      String?
+  notes       String?   @db.Text
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  account     accounts  @relation(fields: [accountId], references: [id])
+  properties  properties[]
+
+  @@map("owners")
+}
+
+model documents {
+  id          String    @id @default(cuid())
+  propertyId  String
+  fileName    String
+  fileType    String    // "planimetry", "ape", "pdf_generic"
+  filePath    String
+  mimeType    String
+  size        Int
+  uploadedAt  DateTime  @default(now())
+  property    properties @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@map("documents")
+}
+
+model maintenance_contacts {
+  id          String    @id @default(cuid())
+  propertyId  String
+  name        String
+  phone       String
+  email       String?
+  category    String    // idraulico, elettricista, pulizie, giardiniere, generico
+  notes       String?   @db.Text
+  isPreferred Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  property    properties @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@map("maintenance_contacts")
+}
+
+model property_guests {
+  id          String    @id @default(cuid())
+  propertyId  String
+  guestName   String
+  guestEmail  String?
+  guestPhone  String?
+  checkInDate DateTime
+  checkOutDate DateTime
+  nights      Int
+  notes       String?   @db.Text
+  totalAmount Float?
+  createdAt   DateTime  @default(now())
+
+  property    properties @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId, checkInDate])
+  @@map("property_guests")
+}
+
+model properties {
+  id                      String                    @id @default(cuid())
+  accountId               String
+  internalName            String
+  headline                String?
+  description             String?
+  propertyType            String?
+  address                 String?
+  city                    String?
+  state                   String?
+  zipCode                 String?
+  country                 String?
+  latitude                Float?
+  longitude               Float?
+  maxGuests               Int
+  ownerId                 String?
+  owner                   owners?    @relation(fields: [ownerId], references: [id])
+  bedrooms                Int
+  beds                    Int?
+  bathrooms               Float
+  basePrice               Float
+  currency                String                    @default("USD")
+  cleaningFee             Float?                    @default(0)
+  securityDeposit         Float?                    @default(0)
+  minNights               Int                       @default(1)
+  maxNights               Int?                      @default(365)
+  cancellationPolicy      String?
+  checkInTime             String?                   @default("15:00")
+  checkOutTime            String?                   @default("11:00")
+  isActive                Boolean                   @default(true)
+  createdAt               DateTime                  @default(now())
+  updatedAt               DateTime                  @updatedAt
+  amenities               amenities[]
+  availability_blocks     availability_blocks[]
+  bookings                bookings[]
+  house_rules             house_rules[]
+  accounts                accounts                  @relation(fields: [accountId], references: [id])
+  property_media          property_media[]
+  property_platform_links property_platform_links[]
+  seasonal_rates          seasonal_rates[]
+  documents               documents[]
+  maintenance_contacts    maintenance_contacts[]
+  property_guests          property_guests[]
+  icalUrl                 String?  
+  
+}
+
+model property_media {
+  id         String     @id
+  propertyId String
+  url        String
+  type       String     @default("IMAGE")
+  caption    String?
+  sortOrder  Int        @default(0)
+  isPrimary  Boolean    @default(false)
+  createdAt  DateTime   @default(now())
+  properties properties @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+}
+
+model property_platform_links {
+  id                   String         @id
+  propertyId           String
+  platformAuthId       String
+  platformPropertyId   String
+  platformUrl          String?
+  platformStatus       ListingStatus  @default(ACTIVE)
+  isLinked             Boolean        @default(true)
+  lastSyncAt           DateTime?
+  syncStatus           Json?          @default("{}")
+  platformSpecificData Json?          @default("{}")
+  platform_auths       platform_auths @relation(fields: [platformAuthId], references: [id])
+  properties           properties     @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@unique([platformAuthId, platformPropertyId])
+  @@unique([propertyId, platformAuthId])
+}
+
+model seasonal_rates {
+  id          String     @id
+  propertyId  String
+  name        String
+  startDate   DateTime
+  endDate     DateTime
+  nightlyRate Float
+  minNights   Int?
+  isActive    Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  properties  properties @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+}
+
+model sessions {
+  id         String   @id
+  userId     String
+  token      String   @unique
+  deviceInfo Json?
+  ipAddress  String?
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  users      users    @relation(fields: [userId], references: [id])
+}
+
+model sync_jobs {
+  id          String           @id
+  propertyId  String?
+  accountId   String
+  platform    BookingPlatform?
+  jobType     String
+  status      String           @default("PENDING")
+  startedAt   DateTime?
+  completedAt DateTime?
+  error       String?
+  result      Json?            @default("{}")
+  createdAt   DateTime         @default(now())
+}
+
+model users {
+  id            String          @id
+  accountId     String
+  email         String          @unique
+  passwordHash  String
+  firstName     String?
+  lastName      String?
+  role          UserRole        @default(VIEWER)
+  isActive      Boolean         @default(true)
+  lastLoginAt   DateTime?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  activity_logs activity_logs[]
+  sessions      sessions[]
+  accounts      accounts        @relation(fields: [accountId], references: [id])
+}
+
+model webhook_secrets {
+  id        String          @id
+  accountId String
+  platform  BookingPlatform
+  secret    String
+  createdAt DateTime        @default(now())
+  expiresAt DateTime?
+  accounts  accounts        @relation(fields: [accountId], references: [id])
+
+  @@unique([accountId, platform])
+}
+
+enum AvailabilitySource {
+  MANUAL
+  AIRBNB
+  VRBO
+  BOOKING
+  SYNC
+}
+
+enum AvailabilityStatus {
+  AVAILABLE
+  BOOKED
+  BLOCKED
+  PENDING
+}
+
+enum BookingPlatform {
+  AIRBNB
+  VRBO
+  BOOKING
+  DIRECT
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+  NO_SHOW
+}
+
+enum ListingStatus {
+  ACTIVE
+  INACTIVE
+  PENDING_REVIEW
+  SUSPENDED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  REFUNDED
+  PARTIALLY_PAID
+}
+
+enum UserRole {
+  ADMIN
+  MANAGER
+  VIEWER
+}

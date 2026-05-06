@@ -1,0 +1,3 @@
+import { authRouter } from './routes/auth';
+// ...
+app.use('/api/auth', authRouter);

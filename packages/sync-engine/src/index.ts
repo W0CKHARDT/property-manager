@@ -1,0 +1,1 @@
+export { syncPropertyCalendar } from './syncService';
