@@ -11,6 +11,9 @@ import { guestsRouter } from './routes/guests';
 import { exportCalendarRouter } from './routes/exportCalendar';
 import jwt from 'jsonwebtoken';
 import { importBookingProperties } from './services/bookingImportService';
+import { PrismaClient } from '@prisma/client';
+// Forza il path del client Prisma per Render
+process.env.PRISMA_CLIENT_PATH = '/opt/render/project/src/services/api-gateway/node_modules/@prisma/client';
 dotenv.config();
 
 const app = express();
